@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>วิวัฒนาการการตรวจจับข่าวปลอมแบบพหุโมดัล (ยุคดั้งเดิม)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Sarabun', sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+
+        .timeline-item.active .timeline-marker {
+            background-color: #d97706; 
+            transform: scale(1.2);
+        }
+        .timeline-item.active .timeline-content {
+            border-left-color: #d97706;
+            background-color: #fef3c7; 
+        }
+        
+        .diagram-box {
+            transition: all 0.3s ease;
+        }
+        .diagram-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        stone: {
+                            50: '#fafaf9',
+                            100: '#f5f5f4',
+                            200: '#e7e5e4',
+                            800: '#292524',
+                            900: '#1c1917',
+                        },
+                        amber: {
+                            600: '#d97706',
+                            100: '#fef3c7',
+                        },
+                        sky: {
+                            700: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-stone-50 text-stone-800 antialiased">
+
+    <!-- Chosen Palette: Warm Neutrals (Stone) with Amber and Sky Blue accents for a calm, academic feel. -->
+    <!-- Application Structure Plan: The SPA uses a single-page scrolling format to guide the user chronologically. It starts with an overview of the "Traditional Era" context and a chart showing the trend. The core interaction is a clickable timeline that updates a detailed content pane, allowing users to explore the 5 key papers without cluttering the screen. A CSS-based architecture diagram follows to visually explain the common mechanism of these models. Finally, a structured reference table provides a quick summary. This supports a narrative flow from concept -> timeline -> technical architecture -> summary. -->
+    <!-- Visualization & Content Choices: 
+         1. Overview Chart: Goal -> Inform about the shift in research focus. Viz -> Doughnut Chart (Chart.js) comparing Unimodal vs Multimodal research distribution in the traditional era.
+         2. Timeline: Goal -> Organize/Change over time. Viz -> Interactive HTML/Tailwind list updating a DOM element (Vanilla JS). Justification -> Best for chronological storytelling.
+         3. Architecture Diagram: Goal -> Explain processes. Viz -> HTML Grid/Flex blocks (NO SVG). Justification -> Meets constraints while clearly showing the Text/Image -> Fusion -> Output pipeline. 
+         4. Reference Table: Goal -> Compare/Organize. Viz -> HTML Table. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <nav class="sticky top-0 bg-white/90 backdrop-blur-md border-b border-stone-200 z-50">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-xl font-bold text-stone-900 tracking-tight">🔍 FakeNews<span class="text-amber-600">Evolution</span></span>
+                </div>
+                <div class="flex items-center space-x-4 text-sm font-medium text-stone-600 hidden md:flex">
+                    <a href="#overview" class="hover:text-amber-600 transition">ภาพรวม</a>
+                    <a href="#timeline" class="hover:text-amber-600 transition">ไทม์ไลน์วิจัย</a>
+                    <a href="#architecture" class="hover:text-amber-600 transition">สถาปัตยกรรม</a>
+                    <a href="#references" class="hover:text-amber-600 transition">งานวิจัยอ้างอิง</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <header class="text-center py-12 mb-8 bg-white rounded-2xl shadow-sm border border-stone-100">
+            <h1 class="text-3xl md:text-5xl font-bold text-stone-900 mb-4 tracking-tight">การทบทวนวรรณกรรม: <br><span class="text-amber-600">Traditional Multimodal Fake News Detection</span></h1>
+            <p class="text-lg text-stone-600 max-w-3xl mx-auto">
+                รายงานสรุปวิวัฒนาการการตรวจจับข่าวปลอมในยุคดั้งเดิม (ก่อนการมาถึงของ Large Language Models) 
+                ซึ่งเน้นการใช้ Deep Learning เบื้องต้นในการสกัดคุณลักษณะ (Feature Extraction) จากข้อความและภาพเพื่อนำมาประมวลผลร่วมกัน
+            </p>
+        </header>
+
+        <section id="overview" class="mb-16">
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-stone-100">
+                <h2 class="text-2xl font-bold text-stone-900 mb-6 border-l-4 border-sky-700 pl-4">ยุคเริ่มต้นของการใช้ข้อมูลหลายรูปแบบ (Multimodal)</h2>
+                <p class="text-stone-700 mb-8 leading-relaxed">
+                    ส่วนนี้จะแสดงให้เห็นถึงบริบทของงานวิจัยในยุคดั้งเดิม (ช่วงปี 2017-2020) หลังจากเหตุการณ์เลือกตั้งสหรัฐฯ ปี 2016 ที่ข่าวปลอมเริ่มแพร่กระจายบนโซเชียลมีเดียพร้อมรูปภาพประกอบ นักวิจัยตระหนักว่าการวิเคราะห์เพียงแค่ "ข้อความ" (Unimodal) ไม่เพียงพออีกต่อไป จึงเกิดการเปลี่ยนผ่านสู่การใช้ "ข้อความ + ภาพ + บริบททางสังคม" (Multimodal) กราฟด้านล่างแสดงสัดส่วนโดยประมาณของความสนใจในงานวิจัยช่วงนั้น
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div>
+                        <div class="chart-container">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="p-4 bg-stone-50 rounded-lg border border-stone-200">
+                            <h3 class="font-bold text-sky-700 text-lg">📄 ข้อความ (Text-only)</h3>
+                            <p class="text-sm text-stone-600">วิเคราะห์คำศัพท์ รูปแบบประโยค (ใช้ TF-IDF, Word2Vec, RNN) ขาดบริบทของสื่อประสม</p>
+                        </div>
+                        <div class="p-4 bg-amber-50 rounded-lg border border-amber-200">
+                            <h3 class="font-bold text-amber-700 text-lg">🖼️ + 📄 พหุโมดัล (Multimodal)</h3>
+                            <p class="text-sm text-stone-600">นำภาพที่แนบมากับข่าวมาวิเคราะห์ร่วมด้วย (ใช้ CNN เช่น VGG/ResNet) เพื่อหาความขัดแย้งหรืออารมณ์ของภาพ</p>
+                        </div>
+                        <div class="p-4 bg-stone-50 rounded-lg border border-stone-200">
+                            <h3 class="font-bold text-stone-700 text-lg">👥 บริบททางสังคม (Social Context)</h3>
+                            <p class="text-sm text-stone-600">ข้อมูลการกดไลก์ การแชร์ พฤติกรรมผู้ใช้ (User engagements) นำมาสร้างเป็น Graph</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="timeline" class="mb-16">
+            <h2 class="text-2xl font-bold text-stone-900 mb-2 border-l-4 border-amber-600 pl-4">Chronological Timeline (5 Key Papers)</h2>
+            <p class="text-stone-600 mb-8">คลิกที่ปีค.ศ. บนเส้นเวลาด้านซ้ายเพื่อดูรายละเอียดการพัฒนาเทคนิคในแต่ละช่วงเวลา</p>
+            
+            <div class="flex flex-col md:flex-row gap-8">
+                <div class="w-full md:w-1/3 border-l-2 border-stone-200 ml-4 relative" id="timeline-list">
+                </div>
+
+                <div class="w-full md:w-2/3">
+                    <div id="detail-card" class="bg-white p-8 rounded-2xl shadow-md border border-amber-100 h-full transition-opacity duration-300">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="architecture" class="mb-16 bg-white p-8 rounded-2xl shadow-sm border border-stone-100">
+            <h2 class="text-2xl font-bold text-stone-900 mb-6 border-l-4 border-sky-700 pl-4">สถาปัตยกรรมดั้งเดิม (Traditional Architecture Pipeline)</h2>
+            <p class="text-stone-700 mb-8">
+                งานวิจัยส่วนใหญ่ในยุคนี้ก่อนการใช้ LLMs มักจะมีโครงสร้างที่ตายตัว (Pipeline) โดยแยกส่วนสกัดคุณลักษณะออกจากกัน แล้วนำมาประกอบกันในภายหลัง (Late Fusion) หรือสร้างระบบเพื่อจับคู่ความสัมพันธ์ แผนภาพด้านล่างจำลองกระบวนการทำงานทั่วไป
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-center font-medium text-sm">
+                
+                <div class="flex flex-col space-y-4">
+                    <div class="bg-stone-800 text-white p-3 rounded-t-lg">ข้อมูลนำเข้า (Input)</div>
+                    <div class="diagram-box bg-stone-100 p-4 rounded border border-stone-300">
+                        <div class="text-2xl mb-2">📄</div>
+                        เนื้อหาข่าว (Text)
+                    </div>
+                    <div class="diagram-box bg-stone-100 p-4 rounded border border-stone-300">
+                        <div class="text-2xl mb-2">🖼️</div>
+                        ภาพประกอบ (Image)
+                    </div>
+                </div>
+
+                <div class="hidden md:flex flex-col justify-center items-center text-stone-400 text-2xl">
+                    <span>&#10142;</span>
+                    <span class="mt-14">&#10142;</span>
+                </div>
+
+                <div class="flex flex-col space-y-4">
+                    <div class="bg-sky-700 text-white p-3 rounded-t-lg">สกัดคุณลักษณะ (Feature)</div>
+                    <div class="diagram-box bg-sky-50 p-4 rounded border border-sky-200">
+                        RNN / LSTM / Text-CNN<br>
+                        <span class="text-xs text-stone-500 font-normal">(แปลงตัวอักษรเป็นเวกเตอร์)</span>
+                    </div>
+                    <div class="diagram-box bg-sky-50 p-4 rounded border border-sky-200">
+                        VGG / ResNet<br>
+                        <span class="text-xs text-stone-500 font-normal">(ดึงลักษณะพิกเซลและวัตถุ)</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col space-y-4 justify-center md:col-span-1">
+                    <div class="bg-amber-600 text-white p-3 rounded-t-lg">การผสานข้อมูล (Fusion)</div>
+                    <div class="diagram-box bg-amber-50 p-6 rounded border border-amber-300 shadow-inner h-full flex flex-col justify-center">
+                        <div class="text-xl mb-2">🤝</div>
+                        Concat / Attention /<br>Similarity
+                        <div class="mt-2 text-xs text-stone-600 font-normal">รวมเวกเตอร์ภาพและข้อความเข้าด้วยกัน เพื่อหาความเชื่อมโยงหรือความขัดแย้ง</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col space-y-4 justify-center md:col-span-1 md:-ml-4">
+                    <div class="diagram-box bg-green-600 text-white p-4 rounded-xl shadow-md">
+                        <div class="text-2xl mb-1">✅ ❌</div>
+                        Classifier<br>
+                        <span class="text-xs font-normal opacity-80">(Fake / True)</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="references" class="mb-12">
+            <h2 class="text-2xl font-bold text-stone-900 mb-6 border-l-4 border-stone-800 pl-4">สรุปงานวิจัยอ้างอิงที่สำคัญ (5 Key Papers)</h2>
+            <div class="overflow-x-auto rounded-lg border border-stone-200 shadow-sm">
+                <table class="min-w-full divide-y divide-stone-200 bg-white text-sm text-left">
+                    <thead class="bg-stone-100 text-stone-700 font-semibold">
+                        <tr>
+                            <th class="px-4 py-3">ปี</th>
+                            <th class="px-4 py-3">งานวิจัย (Model / Paper)</th>
+                            <th class="px-4 py-3">นวัตกรรม/ความสำคัญ</th>
+                            <th class="px-4 py-3">สถาปัตยกรรมหลัก</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-100" id="table-body">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-stone-900 text-stone-400 py-6 text-center text-sm">
+        <p>รายงานจำลองเพื่อการศึกษา: วิวัฒนาการการตรวจจับข่าวปลอมแบบพหุโมดัล (ยุคก่อน LLM)</p>
+    </footer>
+
+    <script>
+        const timelineData = [
+            {
+                id: 1,
+                year: "2017",
+                title: "การเริ่มต้นรวมข้อความและภาพ (att-RNN)",
+                paper: "Multimodal Fake News Detection (Jin et al., 2017)",
+                concept: "งานแรกๆ ที่พิสูจน์ว่าภาพมีผลต่อการตรวจจับข่าวปลอม เสนอโมเดลที่ใช้ Recurrent Neural Network (RNN) เพื่อสกัดคุณลักษณะข้อความ บทความเชิงสังคม และใช้ VGG-19 ในการสกัดคุณลักษณะของภาพ พร้อมทั้งใช้ Attention Mechanism ร่วมกัน",
+                impact: "เป็นจุดเริ่มต้นของการยกระดับจาก Unimodal เป็น Multimodal อย่างเต็มรูปแบบ ทลายข้อจำกัดของการวิเคราะห์เฉพาะข้อความ",
+                icon: "🚀",
+                tech: ["RNN", "VGG-19", "Attention Mechanism"]
+            },
+            {
+                id: 2,
+                year: "2017",
+                title: "รวมพฤติกรรมผู้ใช้และบทความ (CSI)",
+                paper: "CSI: A Hybrid Deep Model for Fake News Detection (Ruchansky et al., 2017)",
+                concept: "แม้ไม่ได้เน้นภาพเป็นหลัก แต่นำเสนอคอนเซปต์ 'Capture, Score, Integrate' (อ้างอิงจาก Report หน้าแรก Ref [172]) โดยผสานข้อมูลพฤติกรรมการตอบสนองของผู้ใช้ (User engagement) เข้ากับเนื้อหาบทความ (Text)",
+                impact: "แสดงให้เห็นถึงความสำคัญของ 'Social Context' ที่เป็นข้อมูลอีกโมดัลหนึ่งในการตรวจสอบความน่าเชื่อถือ",
+                icon: "👥",
+                tech: ["LSTM", "User Scoring", "Hybrid Fusion"]
+            },
+            {
+                id: 3,
+                year: "2018",
+                title: "การแก้ปัญหาอคติของเหตุการณ์ (EANN)",
+                paper: "EANN: Event Adversarial Neural Networks (Wang et al., 2018)",
+                concept: "โมเดลรุ่นก่อนๆ มักจะจดจำ 'เหตุการณ์' แทนที่จะจดจำ 'รูปแบบของข่าวปลอม' EANN จึงใช้ Adversarial Training เพื่อสกัดคุณลักษณะที่ใช้ร่วมกันได้ในทุกเหตุการณ์ (Event-invariant features) โดยแยกสาขาโมเดลมาหลอก (Discriminator) ไม่ให้รู้ว่าเป็นเหตุการณ์ไหน",
+                impact: "เพิ่มความสามารถในการ Generalize ของโมเดล ให้สามารถจับข่าวปลอมในเหตุการณ์ที่เพิ่งเกิดขึ้นใหม่ในอนาคตได้ดีขึ้น",
+                icon: "⚖️",
+                tech: ["Text-CNN", "VGG-19", "Adversarial Network"]
+            },
+            {
+                id: 4,
+                year: "2019",
+                title: "เรียนรู้ความสัมพันธ์ซ่อนเร้นร่วม (MVAE)",
+                paper: "MVAE: Multimodal Variational Autoencoder (Khattar et al., 2019)",
+                concept: "ใช้วิธีการ VAE แบบพหุโมดัล เพื่อเรียนรู้การกระจายตัวร่วม (Joint Distribution) ระหว่างภาพและข้อความ ทำให้สามารถสร้างตัวแทน (Representation) ที่มีความหมายลึกซึ้งขึ้น ดีกว่าการนำเวกเตอร์มาต่อกัน (Concatenate) ตรงๆ แบบเดิม",
+                impact: "ยกระดับการผสานข้อมูล (Fusion Technique) จากเชิงเส้นตรงเป็นรูปแบบสถิติเชิงลึก",
+                icon: "🧠",
+                tech: ["Variational Autoencoder", "Bi-LSTM", "VGG-19"]
+            },
+            {
+                id: 5,
+                year: "2020",
+                title: "วิเคราะห์ความขัดแย้งของข้อความและภาพ (SAFE)",
+                paper: "Similarity-Aware Fake News Detection (Zhou et al., 2020)",
+                concept: "ตั้งสมมติฐานว่าข่าวปลอมมักใช้ 'ภาพที่ไม่ตรงกับเนื้อหา' (Image-Text Inconsistency) จึงสร้างโมเดลที่คำนวณความคล้ายคลึง (Similarity) ระหว่างฟีเจอร์ข้อความและภาพ ก่อนจะนำค่านั้นมาเป็นปัจจัยเสริมในการตัดสินใจร่วมกับเนื้อหาต้นฉบับ",
+                impact: "เป็นการดึงเอาพฤติกรรมทางจิตวิทยาในการสร้างข่าวปลอม (การใช้ภาพล่อเป้า/ไม่ตรงปก) มาแปลงเป็นอัลกอริทึมคณิตศาสตร์ได้อย่างเป็นรูปธรรม ถือเป็นยุคสุดยอดก่อนที่ Transformer/LLMs จะเข้ามาแทนที่",
+                icon: "🔍",
+                tech: ["Text-CNN", "Image Captioning", "Cosine Similarity"]
+            }
+        ];
+
+        function renderTimeline() {
+            const listContainer = document.getElementById('timeline-list');
+            const detailCard = document.getElementById('detail-card');
+            
+            listContainer.innerHTML = '';
+            
+            timelineData.forEach((item, index) => {
+                const isFirst = index === 0;
+                const element = document.createElement('div');
+                element.className = `timeline-item cursor-pointer relative pl-8 py-4 ${isFirst ? 'active' : ''} hover:bg-stone-100 transition-colors rounded-r-lg border-l-4 border-transparent`;
+                element.dataset.id = item.id;
+                
+                element.innerHTML = `
+                    <div class="timeline-marker absolute w-4 h-4 bg-stone-300 rounded-full -left-[10px] top-6 border-4 border-stone-50 transition-all"></div>
+                    <div class="font-bold text-stone-900 text-lg">${item.year}</div>
+                    <div class="text-sm text-stone-600 font-medium">${item.title}</div>
+                `;
+                
+                element.addEventListener('click', () => {
+                    document.querySelectorAll('.timeline-item').forEach(el => el.classList.remove('active'));
+                    element.classList.add('active');
+                    updateDetailCard(item);
+                });
+                
+                listContainer.appendChild(element);
+            });
+
+            updateDetailCard(timelineData[0]);
+            renderTable();
+        }
+
+        function updateDetailCard(data) {
+            const card = document.getElementById('detail-card');
+            card.style.opacity = '0';
+            
+            setTimeout(() => {
+                card.innerHTML = `
+                    <div class="text-4xl mb-4">${data.icon}</div>
+                    <h3 class="text-2xl font-bold text-amber-700 mb-1">${data.year}: ${data.title}</h3>
+                    <p class="text-sm font-semibold text-stone-500 mb-6 pb-4 border-b border-stone-200">${data.paper}</p>
+                    
+                    <div class="mb-6">
+                        <h4 class="font-bold text-stone-900 mb-2">💡 คอนเซปต์ (Concept)</h4>
+                        <p class="text-stone-700 leading-relaxed">${data.concept}</p>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <h4 class="font-bold text-stone-900 mb-2">⭐ ผลกระทบ (Impact)</h4>
+                        <p class="text-stone-700 leading-relaxed">${data.impact}</p>
+                    </div>
+                    
+                    <div>
+                        <h4 class="font-bold text-stone-900 mb-2">⚙️ เทคโนโลยีที่ใช้</h4>
+                        <div class="flex flex-wrap gap-2">
+                            ${data.tech.map(t => `<span class="px-3 py-1 bg-stone-100 text-stone-700 text-xs rounded-full border border-stone-200">${t}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+                card.style.opacity = '1';
+            }, 150);
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = timelineData.map(item => `
+                <tr class="hover:bg-stone-50 transition-colors">
+                    <td class="px-4 py-3 font-semibold text-stone-900">${item.year}</td>
+                    <td class="px-4 py-3"><span class="font-medium text-sky-700">${item.paper.split('(')[0]}</span><br><span class="text-xs text-stone-500">${'(' + item.paper.split('(')[1]}</span></td>
+                    <td class="px-4 py-3 text-stone-700">${item.title}</td>
+                    <td class="px-4 py-3 text-xs text-stone-500">${item.tech.join(', ')}</td>
+                </tr>
+            `).join('');
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Text-Only (Unimodal)', 'Text + Image (Multimodal)', 'Text + Social Graph'],
+                    datasets: [{
+                        data: [25, 60, 15], // Synthetic data illustrating the text shift
+                        backgroundColor: [
+                            '#e7e5e4', // stone-200
+                            '#d97706', // amber-600
+                            '#0284c7'  // sky-600
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    family: "'Sarabun', sans-serif"
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'สัดส่วนความสนใจของงานวิจัย (ประมาณการยุค 2017-2020)',
+                            font: {
+                                family: "'Sarabun', sans-serif",
+                                size: 16
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTimeline();
+            initChart();
+        });
+    </script>
+</body>
+</html>
